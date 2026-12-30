@@ -13,7 +13,7 @@ import streamlit as st
 from datetime import timedelta
 
 from app.components import page_prediction, page_trend, page_shap, page_model_metrics
-from app.predict import run_prediction
+from app.predict import run_prediction, get_aqi_category
 from config.settings import settings
 
 logging.basicConfig(
