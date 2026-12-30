@@ -42,7 +42,7 @@ def _inject_font():
 def _hero_banner_html(prediction: dict) -> str:
     # Big, prominent hero banner — Istanbul skyline as the visual anchor of the page
     current_aqi = int(prediction["latest_aqi"])
-    category    = prediction["day1"]["category"]
+    category = get_aqi_category(prediction["latest_aqi"])
     latest_date = prediction["latest_date"].strftime("%d %b %Y")
 
     banner_image_url = "https://images.pexels.com/photos/37292055/pexels-photo-37292055.jpeg"
