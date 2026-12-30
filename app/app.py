@@ -137,7 +137,7 @@ def _render_sidebar(prediction: dict) -> str:
 
         # Current AQI card
         current_aqi = int(prediction["latest_aqi"])
-        category    = prediction["day1"]["category"]
+        category = get_aqi_category(prediction["latest_aqi"])
         latest_date = prediction["latest_date"].strftime("%d %b %Y")
 
         st.markdown(
