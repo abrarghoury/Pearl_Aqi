@@ -9,6 +9,7 @@ from app.predict import get_aqi_category
 from app.components import theme
 
 
+# Upar wala banner: left text, right image
 def _hero_banner_html(prediction: dict) -> str:
     current_aqi = int(prediction["latest_aqi"])
     label = get_aqi_category(prediction["latest_aqi"])["label"]
@@ -30,6 +31,7 @@ def _hero_banner_html(prediction: dict) -> str:
     """
 
 
+# Ek din ka card aur uski gauge bar
 def _prediction_card(relative_label, full_date_label, aqi_value, category, confidence, order) -> str:
     bg, fg = theme.cat_colors(category["label"])
     pct = min(100, max(0, (aqi_value / 500) * 100))
@@ -52,6 +54,7 @@ def _prediction_card(relative_label, full_date_label, aqi_value, category, confi
     """
 
 
+# Category ke hisab se mashwara
 def _health_advisory(label: str) -> dict:
     # What people should actually do based on AQI category
     advisories = {
@@ -83,6 +86,7 @@ def _health_advisory(label: str) -> dict:
     return advisories.get(label, advisories["Moderate"])
 
 
+# Mashwaray wala dabba
 def _advisory_box_html(advisory: dict, worst_label: str) -> str:
     color = theme.cat_colors(worst_label)[0]
     return f"""
@@ -93,6 +97,7 @@ def _advisory_box_html(advisory: dict, worst_label: str) -> str:
     """
 
 
+# Main forecast page
 def render(prediction: dict):
     """
     Main render function called by app.py.
