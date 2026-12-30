@@ -311,6 +311,7 @@ def render(prediction: dict):
 
     # Worst-case category across 3 days drives the alert banner
     all_labels = [prediction[k]["category"]["label"] for k in ["day1", "day2", "day3"]]
+    all_labels.append(get_aqi_category(prediction["latest_aqi"])["label"])
     severity_order = [
         "Good", "Moderate", "Unhealthy (Sensitive)",
         "Unhealthy", "Very Unhealthy", "Hazardous",
