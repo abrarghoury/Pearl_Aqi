@@ -4,6 +4,7 @@ Page 3 — SHAP Explainability: bar chart, waterfall, day comparison, insights
 """
 
 import streamlit as st
+from app.components import theme
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -20,14 +21,15 @@ from app.predict import (
 # Shared styling (hardcoded — independent of Streamlit's light/dark theme)
 # ---------------------------------------------------------------------------
 
-CARD_BG   = "#1c1f26"
-CARD_BG_2 = "#20242d"
-TEXT_MAIN = "#f5f5f5"
-TEXT_SUB  = "#a8adb8"
-ACCENT_1  = "#4fc3f7"
-ACCENT_2  = "#7e57c2"
+CARD_BG   = "#FFFAF0"
+CARD_BG_2 = "#F6EDDA"
+TEXT_MAIN = "#16264C"
+TEXT_SUB  = "#56607A"
+ACCENT_1  = "#2F5D9B"
+ACCENT_2  = "#16264C"
 
 
+# Sirf is page ki CSS
 def _inject_base_css():
     st.markdown(
         f"""
@@ -44,12 +46,12 @@ def _inject_base_css():
             padding: 12px 14px;
             color: {TEXT_MAIN};
             font-weight: 700;
-            background: linear-gradient(90deg, {ACCENT_1} 0%, {ACCENT_2} 100%);
+            background: #E9D6B1;
         }}
         .shap-table td {{
             padding: 10px 14px;
             color: {TEXT_MAIN};
-            border-bottom: 1px solid #2c313c;
+            border-bottom: 1px solid #E9D6B1;
         }}
         .shap-table tr:nth-child(even) td {{
             background: {CARD_BG_2};
@@ -90,7 +92,7 @@ def _inject_base_css():
             background-color: {ACCENT_1} !important;
         }}
         [data-baseweb="tab-border"] {{
-            background-color: #2c313c !important;
+            background-color: #E9D6B1 !important;
         }}
         [data-baseweb="tab-list"] {{
             gap: 4px;
@@ -105,6 +107,7 @@ def _inject_base_css():
 # Chart builders
 # ---------------------------------------------------------------------------
 
+# Kis feature ne AQI upar ya neeche kiya
 def _shap_bar_chart(shap_df: pd.DataFrame, day_label: str, color: str) -> go.Figure:
     """
     Horizontal bar chart — top N features sorted by absolute SHAP value.
@@ -117,7 +120,7 @@ def _shap_bar_chart(shap_df: pd.DataFrame, day_label: str, color: str) -> go.Fig
     df = shap_df.sort_values("abs_shap", ascending=True).tail(10)
 
     bar_colors = [
-        "#e57373" if v > 0 else "#81c784"
+        "#B23A2E" if v > 0 else "#4E7D4A"
         for v in df["shap_value"]
     ]
 
@@ -136,7 +139,7 @@ def _shap_bar_chart(shap_df: pd.DataFrame, day_label: str, color: str) -> go.Fig
         ),
     ))
 
-    fig.add_vline(x=0, line_color="#555555", line_width=1.5)
+    fig.add_vline(x=0, line_color="#8A8F9E", line_width=1.5)
 
     fig.update_layout(
         title       = dict(text=f"Feature Impact — {day_label}", font=dict(color=TEXT_MAIN, size=14)),
@@ -144,7 +147,7 @@ def _shap_bar_chart(shap_df: pd.DataFrame, day_label: str, color: str) -> go.Fig
         plot_bgcolor  = CARD_BG,
         xaxis = dict(
             showgrid  = True,
-            gridcolor = "#2a2a2a",
+            gridcolor = "#EFE2C4",
             tickfont  = dict(color=TEXT_SUB),
             title     = dict(text="SHAP Value (AQI impact)", font=dict(color=TEXT_SUB, size=11)),
             zeroline  = False,
@@ -160,6 +163,7 @@ def _shap_bar_chart(shap_df: pd.DataFrame, day_label: str, color: str) -> go.Fig
     return fig
 
 
+# Base value se final prediction tak
 def _waterfall_chart(waterfall_df: pd.DataFrame, base_value: float, final_pred: float, day_label: str) -> go.Figure:
     """
     Waterfall chart — shows step-by-step AQI buildup from base value
@@ -176,7 +180,7 @@ def _waterfall_chart(waterfall_df: pd.DataFrame, base_value: float, final_pred: 
     # Add base value bar at start and final prediction at end
     all_x      = ["Base Value"] + features + ["Final Prediction"]
     all_values = [base_value] + shap_vals + [0]  # 0 = total bar handled by measure
-    all_colors = ["#546e7a"] + colors + ["#7e57c2"]
+    all_colors = ["#8A8F9E"] + colors + ["#16264C"]
 
     # Plotly waterfall uses measure to distinguish relative vs total bars
     measures = ["absolute"] + ["relative"] * len(features) + ["total"]
@@ -189,10 +193,10 @@ def _waterfall_chart(waterfall_df: pd.DataFrame, base_value: float, final_pred: 
                          for v, m in zip(all_values, measures)],
         textposition  = "outside",
         textfont      = dict(color=TEXT_SUB, size=10),
-        connector     = dict(line=dict(color="#444444", width=1, dash="dot")),
-        increasing    = dict(marker=dict(color="#e57373")),
-        decreasing    = dict(marker=dict(color="#81c784")),
-        totals        = dict(marker=dict(color="#7e57c2")),
+        connector     = dict(line=dict(color="#8A8F9E", width=1, dash="dot")),
+        increasing    = dict(marker=dict(color="#B23A2E")),
+        decreasing    = dict(marker=dict(color="#4E7D4A")),
+        totals        = dict(marker=dict(color="#16264C")),
         hovertemplate = "<b>%{x}</b><br>%{y:+.2f} AQI<extra></extra>",
     ))
 
@@ -207,7 +211,7 @@ def _waterfall_chart(waterfall_df: pd.DataFrame, base_value: float, final_pred: 
         ),
         yaxis = dict(
             showgrid  = True,
-            gridcolor = "#2a2a2a",
+            gridcolor = "#EFE2C4",
             tickfont  = dict(color=TEXT_SUB),
             title     = dict(text="AQI", font=dict(color=TEXT_SUB, size=11)),
         ),
@@ -219,6 +223,7 @@ def _waterfall_chart(waterfall_df: pd.DataFrame, base_value: float, final_pred: 
     return fig
 
 
+# Teeno din ka muqabla
 def _day_comparison_chart(prediction: dict) -> go.Figure:
     """
     Side-by-side grouped bar chart comparing top-5 feature SHAP values
@@ -227,7 +232,7 @@ def _day_comparison_chart(prediction: dict) -> go.Figure:
     """
     day_keys = ["day1", "day2", "day3"]
     day_labels = ["Day 1", "Day 2", "Day 3"]
-    colors     = ["#4fc3f7", "#ce93d8", "#ffcc80"]
+    colors     = ["#2F5D9B", "#C96A0A", "#3F7F6E"]
 
     # Collect top features per day
     all_top_features = set()
@@ -270,7 +275,7 @@ def _day_comparison_chart(prediction: dict) -> go.Figure:
             hovertemplate = f"<b>{label}</b><br>%{{x}}<br>SHAP: %{{y:+.2f}}<extra></extra>",
         ))
 
-    fig.add_hline(y=0, line_color="#555555", line_width=1)
+    fig.add_hline(y=0, line_color="#8A8F9E", line_width=1)
 
     fig.update_layout(
         title       = dict(text="Feature Importance Shift — Day 1 vs Day 2 vs Day 3", font=dict(color=TEXT_MAIN, size=14)),
@@ -285,7 +290,7 @@ def _day_comparison_chart(prediction: dict) -> go.Figure:
         ),
         yaxis = dict(
             showgrid  = True,
-            gridcolor = "#2a2a2a",
+            gridcolor = "#EFE2C4",
             tickfont  = dict(color=TEXT_SUB),
             title     = dict(text="SHAP Value", font=dict(color=TEXT_SUB, size=11)),
             zeroline  = False,
@@ -308,6 +313,7 @@ def _day_comparison_chart(prediction: dict) -> go.Figure:
 # Insight text block
 # ---------------------------------------------------------------------------
 
+# Seedhi zubaan mein nateeja
 def _render_insight_card(text: str, day_label: str, aqi_val: float, bg_color: str):
     st.markdown(
         f"""
@@ -334,6 +340,7 @@ def _render_insight_card(text: str, day_label: str, aqi_val: float, bg_color: st
 # Raw SHAP table — proper HTML table (replaces st.dataframe styling)
 # ---------------------------------------------------------------------------
 
+# Raw SHAP values ki table
 def _render_shap_table(top_df: pd.DataFrame):
     display = top_df[["feature", "shap_value"]].copy()
     display.columns = ["Feature", "SHAP Value"]
@@ -344,7 +351,7 @@ def _render_shap_table(top_df: pd.DataFrame):
 
     body_rows = ""
     for _, row in display.iterrows():
-        dir_color = "#e57373" if row["Direction"] == "Increases AQI" else "#81c784"
+        dir_color = "#B23A2E" if row["Direction"] == "Increases AQI" else "#4E7D4A"
         body_rows += (
             "<tr>"
             f"<td>{row['Feature']}</td>"
@@ -374,6 +381,7 @@ def _render_shap_table(top_df: pd.DataFrame):
 # Render
 # ---------------------------------------------------------------------------
 
+# SHAP page
 def render(prediction: dict):
     _inject_base_css()
 
@@ -387,17 +395,17 @@ def render(prediction: dict):
         {
             "key":       "day1",
             "label":     "Day 1",
-            "color":     "#4fc3f7",
+            "color":     "#2F5D9B",
         },
         {
             "key":       "day2",
             "label":     "Day 2",
-            "color":     "#ce93d8",
+            "color":     "#C96A0A",
         },
         {
             "key":       "day3",
             "label":     "Day 3",
-            "color":     "#ffcc80",
+            "color":     "#3F7F6E",
         },
     ]
 
