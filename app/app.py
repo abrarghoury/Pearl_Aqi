@@ -35,6 +35,7 @@ theme.inject()
 # Sidebar
 # ---------------------------------------------------------------------------
 
+# Sidebar: current AQI, 3 din, pages aur models
 def _render_sidebar(prediction: dict) -> str:
     with st.sidebar:
 
@@ -254,6 +255,7 @@ def _render_sidebar(prediction: dict) -> str:
 # Error screen
 # ---------------------------------------------------------------------------
 
+# Kuch phat jaye to ye screen
 def _render_error(msg: str):
     st.markdown(
         f"""
@@ -283,6 +285,7 @@ def _render_error(msg: str):
 # Main
 # ---------------------------------------------------------------------------
 
+# Yahan se app chalti hai: data lao, sidebar, phir page
 def main():
     loader = st.empty()
     loader.markdown(theme.skeleton_html(), unsafe_allow_html=True)
