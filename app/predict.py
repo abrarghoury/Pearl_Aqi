@@ -355,8 +355,8 @@ def _generate_predictions() -> dict:
     # after that" relative to the actual current date, regardless of how
     # stale feature_store happens to be.
     real_today = pd.Timestamp(datetime.utcnow().date())
-    prediction_date = real_today + timedelta(days=1)
-
+    prediction_date = pd.Timestamp(latest_date.date()) + timedelta(days=1)
+    
     staleness_days = (real_today - pd.Timestamp(latest_date.date())).days
     if staleness_days > 1:
         logger.warning(
