@@ -181,7 +181,7 @@ def fetch_forecast_features() -> dict:
     features = {}
 
     for i in range(1, settings.FORECAST_DAYS + 1):
-        target_date = today + timedelta(days=i)
+        target_date = today + timedelta(days=i - 1)
         row = daily[daily["date"].dt.date == target_date]
 
         if row.empty:
