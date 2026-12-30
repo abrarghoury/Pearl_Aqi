@@ -37,7 +37,7 @@ AQI_CATEGORIES = [
 def get_aqi_category(aqi_value: float) -> dict:
     aqi_value = max(0, float(aqi_value))
     for low, high, label, bg_color, text_color in AQI_CATEGORIES:
-        if low <= aqi_value <= high:
+        if aqi_value < high + 1:
             return {
                 "label":      label,
                 "bg_color":   bg_color,
