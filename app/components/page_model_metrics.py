@@ -4,7 +4,6 @@ Page 4 — Model Performance: R², RMSE, MAE, scatter, residuals
 """
 
 import streamlit as st
-from app.components import theme
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -17,13 +16,11 @@ from config.settings import settings
 # Data loaders
 # ---------------------------------------------------------------------------
 
-# MongoDB connection (backend, design se taluq nahi)
 def _get_db():
     client = MongoClient(settings.MONGODB_URI)
     return client[settings.MONGODB_DB_NAME]
 
 
-# Predictions aur asal values load (backend)
 def _load_all_predictions_vs_actuals() -> dict:
     db = _get_db()
 
@@ -76,7 +73,6 @@ def _load_all_predictions_vs_actuals() -> dict:
     return result
 
 
-# RMSE, MAE waghera ka hisab (backend)
 def _compute_metrics(df: pd.DataFrame) -> dict:
     if df.empty or len(df) < 2:
         return {"rmse": None, "mae": None, "r2": None, "n": 0}
@@ -98,15 +94,14 @@ def _compute_metrics(df: pd.DataFrame) -> dict:
 # Shared styling
 # ---------------------------------------------------------------------------
 
-CARD_BG   = "#FFFAF0"   # fixed dark card background (independent of app theme)
-CARD_BG_2 = "#F6EDDA"   # slightly lighter alt row
-TEXT_MAIN = "#16264C"   # near-white, always readable on CARD_BG
-TEXT_SUB  = "#56607A"   # muted gray-blue for labels
+CARD_BG   = "#1c1f26"   # fixed dark card background (independent of app theme)
+CARD_BG_2 = "#20242d"   # slightly lighter alt row
+TEXT_MAIN = "#f5f5f5"   # near-white, always readable on CARD_BG
+TEXT_SUB  = "#a8adb8"   # muted gray-blue for labels
 
-DAY_COLORS = {"day1": "#2F5D9B", "day2": "#C96A0A", "day3": "#3F7F6E"}
+DAY_COLORS = {"day1": "#4fc3f7", "day2": "#ce93d8", "day3": "#ffcc80"}
 
 
-# Sirf is page ki CSS
 def _inject_base_css():
     st.markdown(
         f"""
@@ -132,13 +127,13 @@ def _inject_base_css():
         .mm-table th {{
             text-align: left;
             padding: 12px 14px;
-            color: #16264C;
+            color: #0d1117;
             font-weight: 700;
         }}
         .mm-table td {{
             padding: 10px 14px;
             color: {TEXT_MAIN};
-            border-bottom: 1px solid #E9D6B1;
+            border-bottom: 1px solid #2c313c;
         }}
         .mm-table tr:nth-child(even) td {{
             background: {CARD_BG_2};
@@ -155,7 +150,7 @@ def _inject_base_css():
             border-radius: 12px;
             padding: 18px;
             text-align: center;
-            border: 1px solid #E9D6B1;
+            border: 1px solid #2c313c;
         }}
         .mm-live-title {{
             font-size: 14px;
@@ -173,7 +168,7 @@ def _inject_base_css():
         }}
         .mm-live-n {{
             color: {TEXT_SUB};
-            font-size: 12px;
+            font-size: 11px;
             margin-top: 8px;
         }}
         </style>
@@ -186,7 +181,6 @@ def _inject_base_css():
 # Charts
 # ---------------------------------------------------------------------------
 
-# Predicted vs actual
 def _scatter_chart(df: pd.DataFrame, day_label: str, color: str) -> go.Figure:
     fig = go.Figure()
 
@@ -218,18 +212,18 @@ def _scatter_chart(df: pd.DataFrame, day_label: str, color: str) -> go.Figure:
     fig.add_trace(go.Scatter(
         x=[ axis_min, axis_max], y=[axis_min, axis_max],
         mode="lines", name="Perfect Prediction",
-        line=dict(color="#16264C", width=1.5, dash="dash"),
+        line=dict(color="#ffffff", width=1.5, dash="dash"),
         hoverinfo="skip",
     ))
 
     fig.add_trace(go.Scatter(
         x=[axis_min, axis_max], y=[axis_min + 20, axis_max + 20],
-        mode="lines", line=dict(color="#8A8F9E", width=1, dash="dot"),
+        mode="lines", line=dict(color="#555", width=1, dash="dot"),
         name="±20 AQI Band", hoverinfo="skip",
     ))
     fig.add_trace(go.Scatter(
         x=[axis_min, axis_max], y=[axis_min - 20, axis_max - 20],
-        mode="lines", line=dict(color="#8A8F9E", width=1, dash="dot"),
+        mode="lines", line=dict(color="#555", width=1, dash="dot"),
         fill="tonexty", fillcolor="rgba(255,255,255,0.04)",
         showlegend=False, hoverinfo="skip",
     ))
@@ -238,10 +232,10 @@ def _scatter_chart(df: pd.DataFrame, day_label: str, color: str) -> go.Figure:
         title         = dict(text=f"Actual vs Predicted — {day_label}", font=dict(color="#fff", size=14)),
         paper_bgcolor = CARD_BG,
         plot_bgcolor  = CARD_BG,
-        xaxis = dict(title=dict(text="Actual AQI", font=dict(color="#56607A", size=11)),
-                     showgrid=True, gridcolor="#EFE2C4", tickfont=dict(color="#56607A"), zeroline=False),
-        yaxis = dict(title=dict(text="Predicted AQI", font=dict(color="#56607A", size=11)),
-                     showgrid=True, gridcolor="#EFE2C4", tickfont=dict(color="#56607A"), zeroline=False),
+        xaxis = dict(title=dict(text="Actual AQI", font=dict(color="#aaa", size=11)),
+                     showgrid=True, gridcolor="#2a2a2a", tickfont=dict(color="#aaa"), zeroline=False),
+        yaxis = dict(title=dict(text="Predicted AQI", font=dict(color="#aaa", size=11)),
+                     showgrid=True, gridcolor="#2a2a2a", tickfont=dict(color="#aaa"), zeroline=False),
         legend = dict(font=dict(color="#ccc", size=11), bgcolor="rgba(0,0,0,0)"),
         margin = dict(l=10, r=10, t=50, b=10),
         height = 380,
@@ -249,7 +243,6 @@ def _scatter_chart(df: pd.DataFrame, day_label: str, color: str) -> go.Figure:
     return fig
 
 
-# Ghalti kitni aur kis taraf
 def _residual_chart(df: pd.DataFrame, day_label: str) -> go.Figure:
     if df.empty:
         return go.Figure()
@@ -257,7 +250,7 @@ def _residual_chart(df: pd.DataFrame, day_label: str) -> go.Figure:
     residuals = df["actual"].values - df["predicted"].values
     fig = go.Figure()
 
-    fig.add_hline(y=0, line_color="#16264C", line_width=1.5, line_dash="dash", opacity=0.4)
+    fig.add_hline(y=0, line_color="#ffffff", line_width=1.5, line_dash="dash", opacity=0.4)
     fig.add_hrect(
         y0=-20, y1=20,
         fillcolor="rgba(255,255,255,0.04)", line_width=0,
@@ -268,7 +261,7 @@ def _residual_chart(df: pd.DataFrame, day_label: str) -> go.Figure:
     fig.add_trace(go.Bar(
         x=df["date"], y=residuals,
         name="Residual",
-        marker_color=["#B23A2E" if r > 0 else "#4E7D4A" for r in residuals],
+        marker_color=["#e57373" if r > 0 else "#81c784" for r in residuals],
         hovertemplate="<b>%{x|%d %b}</b><br>Residual: %{y:+.1f}<extra></extra>",
     ))
 
@@ -276,9 +269,9 @@ def _residual_chart(df: pd.DataFrame, day_label: str) -> go.Figure:
         title         = dict(text=f"Residuals — {day_label}", font=dict(color="#fff", size=14)),
         paper_bgcolor = CARD_BG,
         plot_bgcolor  = CARD_BG,
-        xaxis = dict(showgrid=True, gridcolor="#EFE2C4", tickformat="%d %b", tickfont=dict(color="#56607A")),
-        yaxis = dict(showgrid=True, gridcolor="#EFE2C4", tickfont=dict(color="#56607A"),
-                     title=dict(text="Actual − Predicted", font=dict(color="#56607A", size=11)),
+        xaxis = dict(showgrid=True, gridcolor="#2a2a2a", tickformat="%d %b", tickfont=dict(color="#aaa")),
+        yaxis = dict(showgrid=True, gridcolor="#2a2a2a", tickfont=dict(color="#aaa"),
+                     title=dict(text="Actual − Predicted", font=dict(color="#aaa", size=11)),
                      zeroline=False),
         showlegend = False,
         margin     = dict(l=10, r=10, t=50, b=10),
@@ -287,7 +280,6 @@ def _residual_chart(df: pd.DataFrame, day_label: str) -> go.Figure:
     return fig
 
 
-# Waqt ke saath error
 def _rolling_rmse_chart(data: dict) -> go.Figure:
     fig    = go.Figure()
     labels = {"day1": "Day 1", "day2": "Day 2", "day3": "Day 3"}
@@ -317,9 +309,9 @@ def _rolling_rmse_chart(data: dict) -> go.Figure:
         title         = dict(text="Rolling 7-Day RMSE — All Horizons", font=dict(color="#fff", size=14)),
         paper_bgcolor = CARD_BG,
         plot_bgcolor  = CARD_BG,
-        xaxis  = dict(showgrid=True, gridcolor="#EFE2C4", tickformat="%d %b", tickfont=dict(color="#56607A")),
-        yaxis  = dict(showgrid=True, gridcolor="#EFE2C4", tickfont=dict(color="#56607A"),
-                      title=dict(text="RMSE (AQI)", font=dict(color="#56607A", size=11)), rangemode="tozero"),
+        xaxis  = dict(showgrid=True, gridcolor="#2a2a2a", tickformat="%d %b", tickfont=dict(color="#aaa")),
+        yaxis  = dict(showgrid=True, gridcolor="#2a2a2a", tickfont=dict(color="#aaa"),
+                      title=dict(text="RMSE (AQI)", font=dict(color="#aaa", size=11)), rangemode="tozero"),
         legend = dict(font=dict(color="#ccc"), bgcolor="rgba(0,0,0,0)"),
         hovermode = "x unified",
         margin    = dict(l=10, r=10, t=50, b=10),
@@ -332,7 +324,6 @@ def _rolling_rmse_chart(data: dict) -> go.Figure:
 # Model evaluation table (replaces broken st.metric cards)
 # ---------------------------------------------------------------------------
 
-# Training metrics ki table
 def _render_training_table(meta_by_key: dict, day_configs: list):
     rows = [
         ("Model",     "model_name"),
@@ -372,7 +363,7 @@ def _render_training_table(meta_by_key: dict, day_configs: list):
     <table class="mm-table">
         <thead>
             <tr>
-                <th style="background:#E9D6B1; color:{TEXT_MAIN};">Metric</th>
+                <th style="background:#3a3f4b; color:{TEXT_MAIN};">Metric</th>
                 {header_cells}
             </tr>
         </thead>
@@ -388,7 +379,6 @@ def _render_training_table(meta_by_key: dict, day_configs: list):
 # Render
 # ---------------------------------------------------------------------------
 
-# Model performance page
 def render(prediction: dict):
     _inject_base_css()
 
@@ -403,9 +393,9 @@ def render(prediction: dict):
     )
 
     day_configs = [
-        {"key": "day1", "label": "Day 1", "color": "#2F5D9B"},
-        {"key": "day2", "label": "Day 2", "color": "#C96A0A"},
-        {"key": "day3", "label": "Day 3", "color": "#3F7F6E"},
+        {"key": "day1", "label": "Day 1", "color": "#4fc3f7"},
+        {"key": "day2", "label": "Day 2", "color": "#ce93d8"},
+        {"key": "day3", "label": "Day 3", "color": "#ffcc80"},
     ]
 
     # ------------------------------------------------------------------
@@ -556,9 +546,9 @@ def render(prediction: dict):
             def _color_err(val):
                 try:
                     v = float(val)
-                    if abs(v) > 30:  return "color:#B23A2E; font-weight:600"
-                    if abs(v) > 15:  return "color:#B55A14"
-                    return "color:#4E7D4A"
+                    if abs(v) > 30:  return "color:#ff6b6b; font-weight:600"
+                    if abs(v) > 15:  return "color:#ffb74d"
+                    return "color:#81c784"
                 except Exception:
                     return ""
 
