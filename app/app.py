@@ -12,7 +12,7 @@ import logging
 import streamlit as st
 from datetime import timedelta
 
-from app.components import page_prediction, page_trend, page_shap, page_model_metrics, theme
+from app.components import page_prediction, page_trend, page_shap, page_model_metrics
 from app.predict import run_prediction, get_aqi_category
 from config.settings import settings
 
@@ -28,14 +28,90 @@ st.set_page_config(
     initial_sidebar_state = "expanded",
 )
 
-theme.inject()
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"], [class*="st-"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Base page/sidebar backgrounds now come from .streamlit/config.toml
+       (backgroundColor + secondaryBackgroundColor) — that's the reliable
+       way to set them since Streamlit's theme engine owns those surfaces.
+       Only card-level, hover, and font polish lives here. */
+
+    .block-container { padding-top:1.5rem; padding-bottom:2rem; }
+
+    /* Metric cards */
+    div[data-testid="metric-container"] {
+        background-color: #1c2128;
+        border: 1px solid #30363d;
+        border-radius: 10px;
+        padding: 12px 16px;
+    }
+    div[data-testid="metric-container"] label,
+    div[data-testid="metric-container"] div {
+        color: #ffffff !important;
+    }
+
+    /* All headings white */
+    h1, h2, h3, h4 { color: #ffffff !important; }
+
+    /* ----------------------------------------------------------------
+       Navigation buttons — resting-state look only. Colors on click/
+       focus/hover now come from primaryColor in config.toml, so there's
+       nothing left here fighting Streamlit's own theme engine.
+    ---------------------------------------------------------------- */
+    div[data-testid="stSidebar"] button[kind="primary"] {
+        font-weight: 700 !important;
+        border-radius: 8px !important;
+    }
+    div[data-testid="stSidebar"] button[kind="secondary"] {
+        background: #1c2128 !important;
+        border: 1px solid #30363d !important;
+        color: #c9d1d9 !important;
+        font-weight: 500 !important;
+        border-radius: 8px !important;
+    }
+    div[data-testid="stSidebar"] button[kind="secondary"]:hover {
+        background: #262c36 !important;
+        border-color: #8b949e !important;
+        color: #ffffff !important;
+    }
+
+    /* Kill the mobile browser's default tap-highlight overlay, which can
+       also look like a stray red/grey flash on click. */
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    .js-plotly-plot { border-radius: 12px; }
+
+    details {
+        background-color: #1c2128;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 4px 8px;
+    }
+
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-track { background:#0b0e14; }
+    ::-webkit-scrollbar-thumb { background:#30363d; border-radius:3px; }
+    ::-webkit-scrollbar-thumb:hover { background:#555; }
+
+    .stDataFrame { border-radius:10px; overflow:hidden; }
+    hr { border-color:#30363d; margin:1.5rem 0; }
+    .stCaption { color:#8b949e !important; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
 
-# Sidebar: current AQI, 3 din, pages aur models
 def _render_sidebar(prediction: dict) -> str:
     with st.sidebar:
 
@@ -43,10 +119,10 @@ def _render_sidebar(prediction: dict) -> str:
         st.markdown(
             f"""
             <div style="text-align:center; padding:16px 0 20px 0;">
-                <div style="font-size:19px; font-weight:800; color:#FFF6E2; margin-top:8px;">
+                <div style="font-size:19px; font-weight:800; color:#ffffff; margin-top:8px;">
                     AQI Forecast
                 </div>
-                <div style="font-size:12px; color:#B9C0D4; margin-top:3px;">
+                <div style="font-size:12px; color:#8b949e; margin-top:3px;">
                     {settings.CITY_NAME}
                 </div>
             </div>
@@ -55,38 +131,37 @@ def _render_sidebar(prediction: dict) -> str:
         )
 
         st.markdown(
-            "<hr style='border-color:rgba(233,214,177,.22); margin:0 0 16px 0;'>",
+            "<hr style='border-color:#262c36; margin:0 0 16px 0;'>",
             unsafe_allow_html=True,
         )
 
         # Current AQI card
         current_aqi = int(prediction["latest_aqi"])
         category = get_aqi_category(prediction["latest_aqi"])
-        bg, fg = theme.cat_colors(category["label"])
         latest_date = prediction["latest_date"].strftime("%d %b %Y")
 
         st.markdown(
             f"""
             <div style="
-                background:rgba(255,250,240,.07);
-                border:1px solid {bg};
+                background:{category['bg_color']}18;
+                border:1px solid {category['bg_color']}50;
                 border-radius:12px;
                 padding:16px;
                 text-align:center;
                 margin-bottom:16px;
             ">
-                <div style="color:#B9C0D4; font-size:12px; font-weight:600;
+                <div style="color:#8b949e; font-size:10px; font-weight:600;
                             letter-spacing:1px; margin-bottom:6px;">
-                    Current AQI, {latest_date}
+                    CURRENT AQI · {latest_date}
                 </div>
                 <div style="font-size:52px; font-weight:900;
-                            color:#FFF6E2;line-height:1; margin-bottom:8px;">
+                            color:white;line-height:1; margin-bottom:8px;">
                     {current_aqi}
                 </div>
                 <div style="
                     display:inline-block;
-                    background:{bg};
-                    color:{fg} !important;
+                    background:{category['bg_color']};
+                    color:#ffffff !important;
                     padding:5px 16px;
                     border-radius:20px;
                     font-size:12px;
@@ -101,8 +176,8 @@ def _render_sidebar(prediction: dict) -> str:
 
         # 3-day forecast rows
         st.markdown(
-            "<div style='color:#B9C0D4; font-size:12px; font-weight:700; "
-            "letter-spacing:1.5px; margin-bottom:8px;'>3-day forecast</div>",
+            "<div style='color:#8b949e; font-size:10px; font-weight:700; "
+            "letter-spacing:1.5px; margin-bottom:8px;'>3-DAY FORECAST</div>",
             unsafe_allow_html=True,
         )
 
@@ -124,18 +199,18 @@ def _render_sidebar(prediction: dict) -> str:
                     align-items:center;
                     padding:9px 12px;
                     margin-bottom:6px;
-                    background:rgba(255,250,240,.07);
+                    background:#1c2128;
                     border-radius:8px;
-                    border-left:4px solid {theme.cat_colors(cat['label'])[0]};
+                    border-left:3px solid {cat['bg_color']};
                 ">
-                    <span style="color:#E9D6B1; font-size:12px; font-weight:500;">
+                    <span style="color:#c9d1d9; font-size:12px; font-weight:500;">
                         {date_obj.strftime('%d %b')}
                     </span>
                     <span style="display:flex; align-items:center; gap:6px;">
-                        <span style="color:#FFF6E2; font-weight:800; font-size:15px;">
+                        <span style="color:{cat['bg_color']}; font-weight:800; font-size:15px;">
                             {int(d['aqi'])}
                         </span>
-                        <span style="font-size:12px; color:#FFF6E2; font-weight:600;">
+                        <span style="font-size:10px; color:#ffffff; font-weight:600;">
                             {cat['label']}
                         </span>
                     </span>
@@ -145,14 +220,14 @@ def _render_sidebar(prediction: dict) -> str:
             )
 
         st.markdown(
-            "<hr style='border-color:rgba(233,214,177,.22); margin:14px 0;'>",
+            "<hr style='border-color:#262c36; margin:14px 0;'>",
             unsafe_allow_html=True,
         )
 
         # Navigation
         st.markdown(
-            "<div style='color:#B9C0D4; font-size:12px; font-weight:700; "
-            "letter-spacing:1.5px; margin-bottom:10px;'>Pages</div>",
+            "<div style='color:#8b949e; font-size:10px; font-weight:700; "
+            "letter-spacing:1.5px; margin-bottom:10px;'>NAVIGATION</div>",
             unsafe_allow_html=True,
         )
 
@@ -178,7 +253,7 @@ def _render_sidebar(prediction: dict) -> str:
                 st.rerun()
 
         st.markdown(
-            "<hr style='border-color:rgba(233,214,177,.22); margin:14px 0;'>",
+            "<hr style='border-color:#262c36; margin:14px 0;'>",
             unsafe_allow_html=True,
         )
 
@@ -186,8 +261,8 @@ def _render_sidebar(prediction: dict) -> str:
         metadata = prediction.get("model_metadata", [])
         if metadata:
             st.markdown(
-                "<div style='color:#B9C0D4; font-size:12px; font-weight:700; "
-                "letter-spacing:1.5px; margin-bottom:8px;'>Active models</div>",
+                "<div style='color:#8b949e; font-size:10px; font-weight:700; "
+                "letter-spacing:1.5px; margin-bottom:8px;'>ACTIVE MODELS</div>",
                 unsafe_allow_html=True,
             )
             label_map = {
@@ -207,19 +282,19 @@ def _render_sidebar(prediction: dict) -> str:
                     <div style="
                         padding:8px 10px;
                         margin-bottom:5px;
-                        background:rgba(255,250,240,.07);
+                        background:#1c2128;
                         border-radius:8px;
-                        border:1px solid rgba(233,214,177,.22);
+                        border:1px solid #262c36;
                     ">
                         <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                            <span style="color:#FFF6E2; font-size:12px; font-weight:600;">
+                            <span style="color:#ffffff; font-size:12px; font-weight:600;">
                                 {day_label}
                             </span>
-                            <span style="color:#B9C0D4; font-size:12px;">{version}</span>
+                            <span style="color:#8b949e; font-size:10px;">{version}</span>
                         </div>
-                        <div style="color:#B9C0D4; font-size:12px;">
+                        <div style="color:#8b949e; font-size:11px;">
                             {model_name}
-                            <span style="color:#FFA84F; font-weight:600;"> R² {r2}</span>
+                            <span style="color:#4fc3f7; font-weight:600;"> R² {r2}</span>
                         </div>
                     </div>
                     """,
@@ -227,7 +302,7 @@ def _render_sidebar(prediction: dict) -> str:
                 )
 
         st.markdown(
-            "<hr style='border-color:rgba(233,214,177,.22); margin:14px 0;'>",
+            "<hr style='border-color:#262c36; margin:14px 0;'>",
             unsafe_allow_html=True,
         )
 
@@ -238,7 +313,7 @@ def _render_sidebar(prediction: dict) -> str:
 
         st.markdown(
             """
-            <div style="text-align:center; color:#8F99B5; font-size:12px;
+            <div style="text-align:center; color:#3d444d; font-size:10px;
                         margin-top:16px; line-height:1.8;">
                 Data: Open-Meteo API<br>
                 Store: MongoDB Atlas<br>
@@ -255,24 +330,23 @@ def _render_sidebar(prediction: dict) -> str:
 # Error screen
 # ---------------------------------------------------------------------------
 
-# Kuch phat jaye to ye screen
 def _render_error(msg: str):
     st.markdown(
         f"""
         <div style="
-            background:#FBE9E4;
-            border:1px solid #B23A2E;
+            background:#2d1b1b;
+            border:1px solid #8b3a3a;
             border-radius:12px;
             padding:40px;
             text-align:center;
             margin-top:60px;
         ">
-            <div style="color:#B23A2E; margin-bottom:16px;">{theme.icon("alert", 40)}</div>
-            <div style="color:#8E2A20; font-size:18px; font-weight:700; margin-bottom:12px;">
+            <div style="font-size:36px; margin-bottom:16px;">⚠️</div>
+            <div style="color:#d97a7a; font-size:18px; font-weight:700; margin-bottom:12px;">
                 Pipeline Error
             </div>
-            <div style="color:#16264C; font-size:14px; line-height:1.7;">{msg}</div>
-            <div style="color:#56607A; font-size:13px; margin-top:20px;">
+            <div style="color:#c9d1d9; font-size:14px; line-height:1.7;">{msg}</div>
+            <div style="color:#8b949e; font-size:12px; margin-top:20px;">
                 Run feature pipeline → training pipeline → refresh.
             </div>
         </div>
@@ -285,25 +359,18 @@ def _render_error(msg: str):
 # Main
 # ---------------------------------------------------------------------------
 
-# Yahan se app chalti hai: data lao, sidebar, phir page
 def main():
-    loader = st.empty()
-    loader.markdown(theme.skeleton_html(), unsafe_allow_html=True)
     with st.spinner("Loading predictions..."):
         try:
             prediction = run_prediction()
         except RuntimeError as e:
-            loader.empty()
             _render_error(str(e))
             logger.error("Prediction failed: %s", e, exc_info=True)
             st.stop()
         except Exception as e:
-            loader.empty()
             _render_error(f"Unexpected error: {e}")
             logger.error("Unexpected error: %s", e, exc_info=True)
             st.stop()
-
-    loader.empty()
 
     active_page = _render_sidebar(prediction)
 
